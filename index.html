@@ -3,14 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="El espacio de Maneiak en GitHub.">
-  <title>Maneiak — GitHub</title>
+  <meta name="description" content="Panel de demostración para visualizar detecciones de baches.">
+  <title>Detecciones de baches — Panel</title>
   <style>
     :root {
       color-scheme: light;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      color: #172033;
-      background: #f5f7fb;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #17251f;
+      background: #f4f6f3;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --muted: #78847e;
+      --line: #e5eae5;
+      --green: #19734b;
+      --green-soft: #e8f4ec;
+      --card: #fff;
     }
 
     * {
@@ -18,56 +25,679 @@
     }
 
     body {
+      min-width: 320px;
       min-height: 100vh;
       margin: 0;
-      display: grid;
-      place-items: center;
-      padding: 24px;
     }
 
-    main {
-      width: min(100%, 560px);
-      padding: 48px 32px;
-      text-align: center;
-      background: #fff;
-      border: 1px solid #e5e9f2;
-      border-radius: 20px;
-      box-shadow: 0 16px 48px rgb(23 32 51 / 8%);
+    button,
+    input,
+    select {
+      font: inherit;
     }
 
-    h1 {
-      margin: 0 0 12px;
-      font-size: clamp(2rem, 8vw, 3rem);
-      letter-spacing: -0.05em;
+    .shell {
+      width: min(1180px, calc(100% - 48px));
+      margin: 0 auto;
+      padding: 34px 0 52px;
     }
 
-    p {
-      margin: 0 auto 28px;
-      color: #596579;
-      line-height: 1.7;
+    .topbar,
+    .heading,
+    .panel-heading,
+    .filters,
+    .table-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
     }
 
-    a {
-      display: inline-block;
-      padding: 12px 20px;
-      color: #fff;
-      background: #172033;
-      border-radius: 999px;
-      font-weight: 600;
+    .topbar {
+      padding-bottom: 26px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      color: inherit;
+      font-size: 15px;
+      font-weight: 750;
+      letter-spacing: -0.02em;
       text-decoration: none;
     }
 
-    a:hover,
-    a:focus-visible {
-      background: #34425c;
+    .brand-mark {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      color: #fff;
+      background: var(--green);
+      border-radius: 10px;
+    }
+
+    .brand-mark svg {
+      width: 19px;
+      height: 19px;
+    }
+
+    .demo-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 11px;
+      color: #8a5a12;
+      background: #fff5dd;
+      border: 1px solid #f5e7c2;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 650;
+    }
+
+    .demo-badge::before {
+      width: 7px;
+      height: 7px;
+      background: #dfa62f;
+      border-radius: 50%;
+      content: "";
+    }
+
+    .heading {
+      align-items: flex-end;
+      margin: 38px 0 26px;
+    }
+
+    .eyebrow {
+      margin: 0 0 9px;
+      color: var(--green);
+      font-size: 11px;
+      font-weight: 750;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(26px, 4vw, 36px);
+      letter-spacing: -0.055em;
+      line-height: 1.15;
+    }
+
+    .subtitle {
+      margin: 9px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .updated {
+      padding-bottom: 3px;
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .metric,
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: 0 3px 12px rgb(22 43 31 / 3%);
+    }
+
+    .metric {
+      min-height: 126px;
+      padding: 20px 22px;
+    }
+
+    .metric-label {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .metric-value {
+      margin-top: 15px;
+      font-size: 30px;
+      font-weight: 720;
+      letter-spacing: -0.05em;
+    }
+
+    .metric-detail {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .panel {
+      margin-top: 18px;
+      padding: 22px;
+    }
+
+    .panel-heading {
+      align-items: flex-start;
+      margin-bottom: 18px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 16px;
+      letter-spacing: -0.025em;
+    }
+
+    .panel-description {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .filters {
+      justify-content: flex-end;
+      flex-wrap: wrap;
+    }
+
+    .filter-control {
+      min-height: 38px;
+      padding: 0 11px;
+      color: #34443b;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      font-size: 12px;
+    }
+
+    .filter-control:focus-visible,
+    button:focus-visible {
+      outline: 3px solid #9ed0b2;
+      outline-offset: 2px;
+    }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      clip-path: inset(50%);
+    }
+
+    input.filter-control {
+      width: 185px;
+    }
+
+    .clear-button {
+      min-height: 38px;
+      padding: 0 12px;
+      color: var(--green);
+      background: var(--green-soft);
+      border: 0;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 650;
+    }
+
+    .chart-wrap {
+      overflow: hidden;
+      border: 1px solid #edf0ed;
+      border-radius: 10px;
+      background:
+        linear-gradient(#f9fbf9 1px, transparent 1px),
+        linear-gradient(90deg, #f9fbf9 1px, transparent 1px),
+        #fcfdfc;
+      background-size: 32px 32px;
+    }
+
+    #coordinate-chart {
+      display: block;
+      width: 100%;
+      min-height: 250px;
+    }
+
+    .grid-line {
+      stroke: #e7ece8;
+      stroke-dasharray: 3 5;
+      stroke-width: 1;
+    }
+
+    .axis-label {
+      fill: #87938c;
+      font-size: 11px;
+    }
+
+    .axis-title {
+      fill: #69766e;
+      font-size: 11px;
+      font-weight: 650;
+    }
+
+    .point {
+      fill: #23885a;
+      fill-opacity: 0.86;
+      stroke: #fff;
+      stroke-width: 3;
+    }
+
+    .point-ring {
+      fill: #23885a;
+      fill-opacity: 0.1;
+      stroke: none;
+    }
+
+    .chart-footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 14px;
+      color: var(--muted);
+      border-top: 1px solid #edf0ed;
+      font-size: 11px;
+    }
+
+    .table-heading {
+      margin-bottom: 14px;
+    }
+
+    .result-count {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    th {
+      padding: 11px 12px;
+      color: var(--muted);
+      border-bottom: 1px solid var(--line);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+    }
+
+    td {
+      padding: 13px 12px;
+      border-bottom: 1px solid #f0f2f0;
+      font-size: 12px;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .id-cell {
+      color: var(--green);
+      font-weight: 700;
+    }
+
+    .empty-state {
+      padding: 30px 12px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .disclaimer {
+      margin: 18px 2px 0;
+      color: #849087;
+      font-size: 11px;
+      line-height: 1.6;
+      text-align: center;
+    }
+
+    @media (max-width: 700px) {
+      .shell {
+        width: min(100% - 30px, 560px);
+        padding-top: 20px;
+      }
+
+      .heading {
+        display: block;
+        margin-top: 30px;
+      }
+
+      .updated {
+        margin-top: 14px;
+      }
+
+      .metrics {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+
+      .metric {
+        min-height: auto;
+        padding: 16px 18px;
+      }
+
+      .metric-value {
+        margin-top: 8px;
+      }
+
+      .panel {
+        padding: 17px 14px;
+      }
+
+      .panel-heading {
+        display: block;
+      }
+
+      .filters {
+        justify-content: flex-start;
+        margin-top: 15px;
+      }
+
+      input.filter-control {
+        flex: 1 1 150px;
+      }
+
+      #coordinate-chart {
+        min-height: 210px;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .demo-badge {
+        padding: 7px 9px;
+        font-size: 10px;
+      }
+
+      .brand {
+        font-size: 13px;
+      }
+
+      .chart-footer {
+        display: block;
+        line-height: 1.7;
+      }
     }
   </style>
 </head>
 <body>
-  <main>
-    <h1>Hola, soy Maneiak</h1>
-    <p>Este es mi espacio en GitHub, donde comparto proyectos e ideas.</p>
-    <a href="https://github.com/maneiak">Ver mi GitHub</a>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Panel de detecciones de baches">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M12 3.5 20 18H4L12 3.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="m12 9-1 4h2l-1 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        Monitor vial
+      </a>
+      <span class="demo-badge">Datos de demostración</span>
+    </header>
+
+    <section class="heading" aria-labelledby="page-title">
+      <div>
+        <p class="eyebrow">Panel de seguimiento</p>
+        <h1 id="page-title">Detecciones de baches</h1>
+        <p class="subtitle">Consulta los registros y su distribución geográfica.</p>
+      </div>
+      <div class="updated">Fechas y horas expresadas en UTC</div>
+    </section>
+
+    <section class="metrics" aria-label="Resumen de detecciones">
+      <article class="metric">
+        <div class="metric-label">Detecciones en el periodo</div>
+        <div class="metric-value" id="total-count">0</div>
+        <div class="metric-detail">Según los filtros seleccionados</div>
+      </article>
+      <article class="metric">
+        <div class="metric-label">Detectados hoy (UTC)</div>
+        <div class="metric-value" id="today-count">0</div>
+        <div class="metric-detail">Desde las 00:00 UTC</div>
+      </article>
+      <article class="metric">
+        <div class="metric-label">Detección más reciente</div>
+        <div class="metric-value" id="latest-time">—</div>
+        <div class="metric-detail" id="latest-date">Sin registros</div>
+      </article>
+    </section>
+
+    <section class="panel" aria-labelledby="chart-title">
+      <div class="panel-heading">
+        <div>
+          <h2 id="chart-title">Distribución por coordenadas</h2>
+          <p class="panel-description">Cada punto representa una detección registrada.</p>
+        </div>
+        <div class="filters">
+          <label>
+            <span class="visually-hidden">Filtrar por periodo</span>
+            <select class="filter-control" id="period-filter">
+              <option value="all">Todo el periodo</option>
+              <option value="24h">Últimas 24 horas</option>
+              <option value="7d">Últimos 7 días</option>
+            </select>
+          </label>
+          <label>
+            <span class="visually-hidden">Buscar por ID</span>
+            <input class="filter-control" id="id-filter" type="search" placeholder="Buscar ID…">
+          </label>
+          <button class="clear-button" id="clear-filters" type="button">Limpiar</button>
+        </div>
+      </div>
+
+      <div class="chart-wrap">
+        <svg id="coordinate-chart" viewBox="0 0 800 330" role="img" aria-label="Gráfico de detecciones por latitud y longitud"></svg>
+        <div class="chart-footer">
+          <span>Longitud (eje horizontal) · Latitud (eje vertical)</span>
+          <span id="chart-count">0 puntos</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="table-title">
+      <div class="table-heading">
+        <h2 id="table-title">Registros recientes</h2>
+        <span class="result-count" id="result-count" aria-live="polite">0 registros</span>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">ID del bache</th>
+              <th scope="col">Fecha y hora (UTC)</th>
+              <th scope="col">Latitud</th>
+              <th scope="col">Longitud</th>
+            </tr>
+          </thead>
+          <tbody id="detection-rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <p class="disclaimer">
+      Este es un mockup con datos ficticios. La página aún no está conectada a tu archivo de base de datos.
+    </p>
   </main>
+
+  <script>
+    const now = Date.now();
+    const demoDetections = [
+      { id: "BCH-1042", detectedAt: new Date(now - 18 * 60 * 1000), latitude: 19.4328, longitude: -99.1331 },
+      { id: "BCH-1041", detectedAt: new Date(now - 2 * 60 * 60 * 1000), latitude: 19.4351, longitude: -99.1402 },
+      { id: "BCH-1040", detectedAt: new Date(now - 7 * 60 * 60 * 1000), latitude: 19.4289, longitude: -99.1267 },
+      { id: "BCH-1039", detectedAt: new Date(now - 19 * 60 * 60 * 1000), latitude: 19.4402, longitude: -99.1298 },
+      { id: "BCH-1038", detectedAt: new Date(now - 2 * 24 * 60 * 60 * 1000), latitude: 19.4247, longitude: -99.1379 },
+      { id: "BCH-1037", detectedAt: new Date(now - 3 * 24 * 60 * 60 * 1000), latitude: 19.4381, longitude: -99.1193 },
+      { id: "BCH-1036", detectedAt: new Date(now - 5 * 24 * 60 * 60 * 1000), latitude: 19.4208, longitude: -99.1211 },
+      { id: "BCH-1035", detectedAt: new Date(now - 9 * 24 * 60 * 60 * 1000), latitude: 19.4302, longitude: -99.1492 }
+    ];
+
+    const dateTimeFormatter = new Intl.DateTimeFormat("es", {
+      dateStyle: "medium",
+      timeStyle: "short",
+      timeZone: "UTC"
+    });
+    const timeFormatter = new Intl.DateTimeFormat("es", {
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "UTC"
+    });
+    const periodFilter = document.getElementById("period-filter");
+    const idFilter = document.getElementById("id-filter");
+    const chart = document.getElementById("coordinate-chart");
+
+    function getFilteredDetections() {
+      const period = periodFilter.value;
+      const query = idFilter.value.trim().toLowerCase();
+      const range = period === "24h" ? 24 * 60 * 60 * 1000
+        : period === "7d" ? 7 * 24 * 60 * 60 * 1000
+          : null;
+
+      return demoDetections
+        .filter((detection) => !range || Date.now() - detection.detectedAt.getTime() <= range)
+        .filter((detection) => detection.id.toLowerCase().includes(query))
+        .sort((a, b) => b.detectedAt - a.detectedAt);
+    }
+
+    function drawChart(detections) {
+      const namespace = "http://www.w3.org/2000/svg";
+      chart.replaceChildren();
+
+      const left = 76;
+      const right = 774;
+      const top = 28;
+      const bottom = 278;
+      const addSvgElement = (name, attributes, text) => {
+        const element = document.createElementNS(namespace, name);
+        for (const [key, value] of Object.entries(attributes)) {
+          element.setAttribute(key, value);
+        }
+        if (text) element.textContent = text;
+        chart.append(element);
+        return element;
+      };
+
+      for (let index = 0; index <= 4; index += 1) {
+        const x = left + (right - left) * index / 4;
+        const y = top + (bottom - top) * index / 4;
+        addSvgElement("line", { x1: x, y1: top, x2: x, y2: bottom, class: "grid-line" });
+        addSvgElement("line", { x1: left, y1: y, x2: right, y2: y, class: "grid-line" });
+      }
+
+      addSvgElement("text", { x: left, y: 311, class: "axis-title" }, "Longitud");
+      addSvgElement("text", { x: 18, y: top + 8, class: "axis-title", transform: `rotate(-90 18 ${top + 8})` }, "Latitud");
+
+      if (detections.length === 0) {
+        addSvgElement("text", { x: 400, y: 160, "text-anchor": "middle", class: "axis-label" }, "Sin detecciones para mostrar");
+        return;
+      }
+
+      const longitudes = detections.map((detection) => detection.longitude);
+      const latitudes = detections.map((detection) => detection.latitude);
+      const longitudeRange = Math.max(Math.max(...longitudes) - Math.min(...longitudes), 0.002);
+      const latitudeRange = Math.max(Math.max(...latitudes) - Math.min(...latitudes), 0.002);
+      const longitudeMin = (Math.min(...longitudes) + Math.max(...longitudes) - longitudeRange) / 2;
+      const latitudeMin = (Math.min(...latitudes) + Math.max(...latitudes) - latitudeRange) / 2;
+
+      for (let index = 0; index <= 4; index += 1) {
+        const x = left + (right - left) * index / 4;
+        const y = top + (bottom - top) * index / 4;
+        const longitude = longitudeMin + longitudeRange * index / 4;
+        const latitude = latitudeMin + latitudeRange * (4 - index) / 4;
+        addSvgElement("text", { x, y: 298, "text-anchor": "middle", class: "axis-label" }, longitude.toFixed(4));
+        addSvgElement("text", { x: 68, y: y + 4, "text-anchor": "end", class: "axis-label" }, latitude.toFixed(4));
+      }
+
+      detections.forEach((detection) => {
+        const x = left + (detection.longitude - longitudeMin) / longitudeRange * (right - left);
+        const y = bottom - (detection.latitude - latitudeMin) / latitudeRange * (bottom - top);
+        const ring = addSvgElement("circle", { cx: x, cy: y, r: 12, class: "point-ring" });
+        const point = addSvgElement("circle", { cx: x, cy: y, r: 5, class: "point" });
+        for (const marker of [ring, point]) {
+          const title = document.createElementNS(namespace, "title");
+          title.textContent = `${detection.id} · ${detection.latitude.toFixed(5)}, ${detection.longitude.toFixed(5)}`;
+          marker.append(title);
+        }
+      });
+    }
+
+    function renderTable(detections) {
+      const rows = document.getElementById("detection-rows");
+      rows.replaceChildren();
+
+      if (detections.length === 0) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = 4;
+        cell.className = "empty-state";
+        cell.textContent = "No hay registros que coincidan con los filtros.";
+        row.append(cell);
+        rows.append(row);
+        return;
+      }
+
+      for (const detection of detections) {
+        const row = document.createElement("tr");
+        const values = [
+          { text: detection.id, className: "id-cell" },
+          { text: `${dateTimeFormatter.format(detection.detectedAt)} UTC` },
+          { text: detection.latitude.toFixed(5) },
+          { text: detection.longitude.toFixed(5) }
+        ];
+
+        for (const value of values) {
+          const cell = document.createElement("td");
+          cell.textContent = value.text;
+          if (value.className) cell.className = value.className;
+          row.append(cell);
+        }
+        rows.append(row);
+      }
+    }
+
+    function renderDashboard() {
+      const detections = getFilteredDetections();
+      const today = new Date();
+      const todayCount = detections.filter((detection) =>
+        detection.detectedAt.getUTCFullYear() === today.getUTCFullYear()
+        && detection.detectedAt.getUTCMonth() === today.getUTCMonth()
+        && detection.detectedAt.getUTCDate() === today.getUTCDate()
+      ).length;
+
+      document.getElementById("total-count").textContent = detections.length.toLocaleString("es");
+      document.getElementById("today-count").textContent = todayCount.toLocaleString("es");
+      document.getElementById("latest-time").textContent = detections.length
+        ? timeFormatter.format(detections[0].detectedAt)
+        : "—";
+      document.getElementById("latest-date").textContent = detections.length
+        ? `${dateTimeFormatter.format(detections[0].detectedAt)} UTC`
+        : "Sin registros";
+      document.getElementById("chart-count").textContent = `${detections.length} ${detections.length === 1 ? "punto" : "puntos"}`;
+      document.getElementById("result-count").textContent = `${detections.length} ${detections.length === 1 ? "registro" : "registros"}`;
+
+      drawChart(detections);
+      renderTable(detections);
+    }
+
+    periodFilter.addEventListener("change", renderDashboard);
+    idFilter.addEventListener("input", renderDashboard);
+    document.getElementById("clear-filters").addEventListener("click", () => {
+      periodFilter.value = "all";
+      idFilter.value = "";
+      renderDashboard();
+    });
+
+    renderDashboard();
+  </script>
 </body>
 </html>
