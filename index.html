@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Panel de demostración para visualizar detecciones de baches.">
   <title>Detecciones de baches — Panel</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <style>
     :root {
       color-scheme: light;
@@ -246,61 +247,68 @@
       font-weight: 650;
     }
 
-    .chart-wrap {
+    .map-wrap {
       overflow: hidden;
       border: 1px solid #edf0ed;
       border-radius: 10px;
-      background:
-        linear-gradient(#f9fbf9 1px, transparent 1px),
-        linear-gradient(90deg, #f9fbf9 1px, transparent 1px),
-        #fcfdfc;
-      background-size: 32px 32px;
     }
 
-    #coordinate-chart {
-      display: block;
+    #detection-map {
       width: 100%;
-      min-height: 250px;
+      height: 390px;
+      background: #e9eee9;
     }
 
-    .grid-line {
-      stroke: #e7ece8;
-      stroke-dasharray: 3 5;
-      stroke-width: 1;
-    }
-
-    .axis-label {
-      fill: #87938c;
-      font-size: 11px;
-    }
-
-    .axis-title {
-      fill: #69766e;
-      font-size: 11px;
-      font-weight: 650;
-    }
-
-    .point {
-      fill: #23885a;
-      fill-opacity: 0.86;
-      stroke: #fff;
-      stroke-width: 3;
-    }
-
-    .point-ring {
-      fill: #23885a;
-      fill-opacity: 0.1;
-      stroke: none;
+    .map-status {
+      display: none;
+      padding: 18px;
+      color: #8a5a12;
+      background: #fff5dd;
+      font-size: 13px;
     }
 
     .chart-footer {
       display: flex;
+      align-items: center;
       justify-content: space-between;
       gap: 12px;
       padding: 11px 14px;
       color: var(--muted);
       border-top: 1px solid #edf0ed;
       font-size: 11px;
+    }
+
+    .map-legend,
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .legend-item {
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .legend-swatch {
+      width: 9px;
+      height: 9px;
+      border: 2px solid #fff;
+      border-radius: 50%;
+    }
+
+    .detection-swatch {
+      background: #d84b45;
+      box-shadow: 0 0 0 1px #d84b45;
+    }
+
+    .campus-swatch {
+      background: #3478d4;
+      box-shadow: 0 0 0 1px #3478d4;
+    }
+
+    .map-legend {
+      gap: 14px;
     }
 
     .table-heading {
@@ -408,8 +416,8 @@
         flex: 1 1 150px;
       }
 
-      #coordinate-chart {
-        min-height: 210px;
+      #detection-map {
+        height: 320px;
       }
     }
 
@@ -475,8 +483,8 @@
     <section class="panel" aria-labelledby="chart-title">
       <div class="panel-heading">
         <div>
-          <h2 id="chart-title">Distribución por coordenadas</h2>
-          <p class="panel-description">Cada punto representa una detección registrada.</p>
+          <h2 id="chart-title">Mapa de detecciones</h2>
+          <p class="panel-description">Baches detectados en los alrededores de la UPC, Campus San Miguel.</p>
         </div>
         <div class="filters">
           <label>
@@ -495,11 +503,15 @@
         </div>
       </div>
 
-      <div class="chart-wrap">
-        <svg id="coordinate-chart" viewBox="0 0 800 330" role="img" aria-label="Gráfico de detecciones por latitud y longitud"></svg>
+      <div class="map-wrap">
+        <div id="detection-map" role="region" aria-label="Mapa de detecciones de baches cerca de la UPC San Miguel"></div>
+        <div class="map-status" id="map-status" role="status"></div>
         <div class="chart-footer">
-          <span>Longitud (eje horizontal) · Latitud (eje vertical)</span>
-          <span id="chart-count">0 puntos</span>
+          <span>Selecciona un marcador para ver los detalles del registro.</span>
+          <span class="map-legend">
+            <span class="legend-item"><span class="legend-swatch detection-swatch" aria-hidden="true"></span><span id="chart-count">0 detecciones</span></span>
+            <span class="legend-item"><span class="legend-swatch campus-swatch" aria-hidden="true"></span>UPC San Miguel</span>
+          </span>
         </div>
       </div>
     </section>
@@ -529,17 +541,19 @@
     </p>
   </main>
 
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script>
     const now = Date.now();
+    const campus = { latitude: -12.0764271, longitude: -77.0934265 };
     const demoDetections = [
-      { id: "BCH-1042", detectedAt: new Date(now - 18 * 60 * 1000), latitude: 19.4328, longitude: -99.1331 },
-      { id: "BCH-1041", detectedAt: new Date(now - 2 * 60 * 60 * 1000), latitude: 19.4351, longitude: -99.1402 },
-      { id: "BCH-1040", detectedAt: new Date(now - 7 * 60 * 60 * 1000), latitude: 19.4289, longitude: -99.1267 },
-      { id: "BCH-1039", detectedAt: new Date(now - 19 * 60 * 60 * 1000), latitude: 19.4402, longitude: -99.1298 },
-      { id: "BCH-1038", detectedAt: new Date(now - 2 * 24 * 60 * 60 * 1000), latitude: 19.4247, longitude: -99.1379 },
-      { id: "BCH-1037", detectedAt: new Date(now - 3 * 24 * 60 * 60 * 1000), latitude: 19.4381, longitude: -99.1193 },
-      { id: "BCH-1036", detectedAt: new Date(now - 5 * 24 * 60 * 60 * 1000), latitude: 19.4208, longitude: -99.1211 },
-      { id: "BCH-1035", detectedAt: new Date(now - 9 * 24 * 60 * 60 * 1000), latitude: 19.4302, longitude: -99.1492 }
+      { id: "BCH-1042", detectedAt: new Date(now - 18 * 60 * 1000), latitude: -12.0754, longitude: -77.0918 },
+      { id: "BCH-1041", detectedAt: new Date(now - 2 * 60 * 60 * 1000), latitude: -12.0781, longitude: -77.0953 },
+      { id: "BCH-1040", detectedAt: new Date(now - 7 * 60 * 60 * 1000), latitude: -12.0739, longitude: -77.0971 },
+      { id: "BCH-1039", detectedAt: new Date(now - 19 * 60 * 60 * 1000), latitude: -12.0802, longitude: -77.0902 },
+      { id: "BCH-1038", detectedAt: new Date(now - 2 * 24 * 60 * 60 * 1000), latitude: -12.0718, longitude: -77.0931 },
+      { id: "BCH-1037", detectedAt: new Date(now - 3 * 24 * 60 * 60 * 1000), latitude: -12.0773, longitude: -77.0874 },
+      { id: "BCH-1036", detectedAt: new Date(now - 5 * 24 * 60 * 60 * 1000), latitude: -12.082, longitude: -77.0978 },
+      { id: "BCH-1035", detectedAt: new Date(now - 9 * 24 * 60 * 60 * 1000), latitude: -12.0705, longitude: -77.0888 }
     ];
 
     const dateTimeFormatter = new Intl.DateTimeFormat("es", {
@@ -554,7 +568,9 @@
     });
     const periodFilter = document.getElementById("period-filter");
     const idFilter = document.getElementById("id-filter");
-    const chart = document.getElementById("coordinate-chart");
+    const mapStatus = document.getElementById("map-status");
+    let map;
+    let detectionLayer;
 
     function getFilteredDetections() {
       const period = periodFilter.value;
@@ -569,66 +585,58 @@
         .sort((a, b) => b.detectedAt - a.detectedAt);
     }
 
-    function drawChart(detections) {
-      const namespace = "http://www.w3.org/2000/svg";
-      chart.replaceChildren();
-
-      const left = 76;
-      const right = 774;
-      const top = 28;
-      const bottom = 278;
-      const addSvgElement = (name, attributes, text) => {
-        const element = document.createElementNS(namespace, name);
-        for (const [key, value] of Object.entries(attributes)) {
-          element.setAttribute(key, value);
-        }
-        if (text) element.textContent = text;
-        chart.append(element);
-        return element;
-      };
-
-      for (let index = 0; index <= 4; index += 1) {
-        const x = left + (right - left) * index / 4;
-        const y = top + (bottom - top) * index / 4;
-        addSvgElement("line", { x1: x, y1: top, x2: x, y2: bottom, class: "grid-line" });
-        addSvgElement("line", { x1: left, y1: y, x2: right, y2: y, class: "grid-line" });
+    function initializeMap() {
+      if (typeof L === "undefined") {
+        mapStatus.textContent = "No se pudo cargar el mapa. Comprueba tu conexión a internet e inténtalo de nuevo.";
+        mapStatus.style.display = "block";
+        return false;
       }
 
-      addSvgElement("text", { x: left, y: 311, class: "axis-title" }, "Longitud");
-      addSvgElement("text", { x: 18, y: top + 8, class: "axis-title", transform: `rotate(-90 18 ${top + 8})` }, "Latitud");
+      map = L.map("detection-map").setView([campus.latitude, campus.longitude], 15);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: "&copy; <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a> contributors"
+      }).addTo(map);
 
-      if (detections.length === 0) {
-        addSvgElement("text", { x: 400, y: 160, "text-anchor": "middle", class: "axis-label" }, "Sin detecciones para mostrar");
-        return;
+      L.circleMarker([campus.latitude, campus.longitude], {
+        radius: 8,
+        color: "#fff",
+        weight: 3,
+        fillColor: "#3478d4",
+        fillOpacity: 1
+      }).addTo(map).bindTooltip("UPC — Campus San Miguel");
+
+      detectionLayer = L.layerGroup().addTo(map);
+      return true;
+    }
+
+    function drawMap(detections) {
+      if (!map || !detectionLayer) return;
+
+      detectionLayer.clearLayers();
+      const bounds = L.latLngBounds([[campus.latitude, campus.longitude]]);
+
+      for (const detection of detections) {
+        const marker = L.circleMarker([detection.latitude, detection.longitude], {
+          radius: 7,
+          color: "#fff",
+          weight: 2,
+          fillColor: "#d84b45",
+          fillOpacity: 0.92
+        });
+        const popup = document.createElement("div");
+        const title = document.createElement("strong");
+        title.textContent = detection.id;
+        popup.append(title, document.createElement("br"));
+        popup.append(`${dateTimeFormatter.format(detection.detectedAt)} UTC`);
+        popup.append(document.createElement("br"), `Lat: ${detection.latitude.toFixed(5)}`);
+        popup.append(document.createElement("br"), `Lon: ${detection.longitude.toFixed(5)}`);
+        marker.bindPopup(popup);
+        marker.addTo(detectionLayer);
+        bounds.extend([detection.latitude, detection.longitude]);
       }
 
-      const longitudes = detections.map((detection) => detection.longitude);
-      const latitudes = detections.map((detection) => detection.latitude);
-      const longitudeRange = Math.max(Math.max(...longitudes) - Math.min(...longitudes), 0.002);
-      const latitudeRange = Math.max(Math.max(...latitudes) - Math.min(...latitudes), 0.002);
-      const longitudeMin = (Math.min(...longitudes) + Math.max(...longitudes) - longitudeRange) / 2;
-      const latitudeMin = (Math.min(...latitudes) + Math.max(...latitudes) - latitudeRange) / 2;
-
-      for (let index = 0; index <= 4; index += 1) {
-        const x = left + (right - left) * index / 4;
-        const y = top + (bottom - top) * index / 4;
-        const longitude = longitudeMin + longitudeRange * index / 4;
-        const latitude = latitudeMin + latitudeRange * (4 - index) / 4;
-        addSvgElement("text", { x, y: 298, "text-anchor": "middle", class: "axis-label" }, longitude.toFixed(4));
-        addSvgElement("text", { x: 68, y: y + 4, "text-anchor": "end", class: "axis-label" }, latitude.toFixed(4));
-      }
-
-      detections.forEach((detection) => {
-        const x = left + (detection.longitude - longitudeMin) / longitudeRange * (right - left);
-        const y = bottom - (detection.latitude - latitudeMin) / latitudeRange * (bottom - top);
-        const ring = addSvgElement("circle", { cx: x, cy: y, r: 12, class: "point-ring" });
-        const point = addSvgElement("circle", { cx: x, cy: y, r: 5, class: "point" });
-        for (const marker of [ring, point]) {
-          const title = document.createElementNS(namespace, "title");
-          title.textContent = `${detection.id} · ${detection.latitude.toFixed(5)}, ${detection.longitude.toFixed(5)}`;
-          marker.append(title);
-        }
-      });
+      map.fitBounds(bounds, { padding: [32, 32], maxZoom: 16 });
     }
 
     function renderTable(detections) {
@@ -682,10 +690,10 @@
       document.getElementById("latest-date").textContent = detections.length
         ? `${dateTimeFormatter.format(detections[0].detectedAt)} UTC`
         : "Sin registros";
-      document.getElementById("chart-count").textContent = `${detections.length} ${detections.length === 1 ? "punto" : "puntos"}`;
+      document.getElementById("chart-count").textContent = `${detections.length} ${detections.length === 1 ? "detección" : "detecciones"}`;
       document.getElementById("result-count").textContent = `${detections.length} ${detections.length === 1 ? "registro" : "registros"}`;
 
-      drawChart(detections);
+      drawMap(detections);
       renderTable(detections);
     }
 
@@ -697,6 +705,7 @@
       renderDashboard();
     });
 
+    initializeMap();
     renderDashboard();
   </script>
 </body>
